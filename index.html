@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pizarra Matemática Interactiva — Escribe y Guarda Fórmulas a Mano</title>
+  <meta name="description" content="Pizarra digital a pantalla completa para escribir fórmulas matemáticas a mano alzada, insertar símbolos matemáticos y guardar tus apuntes usando solo tu username." />
+  <meta name="keywords" content="pizarra matemática, escribir fórmulas a mano, pizarra online, apuntes matemáticos, canvas matemáticas, símbolos matemáticos" />
+  <meta name="author" content="Pizarra Matemática" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="Pizarra Matemática Interactiva" />
+  <meta property="og:description" content="Escribe fórmulas matemáticas a mano en pantalla completa con menú flotante auto-ocultable y guardado por username." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Pizarra Matemática Interactiva" />
+  <meta name="twitter:description" content="Pizarra digital 100% pantalla completa para fórmulas matemáticas a mano y guardado por username." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f141e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%2338bdf8' font-family='serif' font-size='38' font-weight='bold'%3E%E2%88%91%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --dock-bg: rgba(20, 24, 33, 0.88);
+      --dock-border: rgba(255, 255, 255, 0.14);
+      --dock-text: #f1f5f9;
+      --dock-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.22);
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #0f141e;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    #board {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Botón discreto para mostrar/ocultar menú cuando está oculto */
+    #dock-toggle-pill {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: var(--dock-bg);
+      color: var(--dock-text);
+      border: 1px solid var(--dock-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    #dock-toggle-pill.visible {
+      opacity: 0.78;
+      pointer-events: auto;
+    }
+
+    #dock-toggle-pill.visible:hover {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-2px);
+    }
+
+    /* Menú flotante principal */
+    #floating-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      border-radius: 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #floating-dock.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(20px);
+    }
+
+    #floating-dock::-webkit-scrollbar {
+      height: 4px;
+    }
+    #floating-dock::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 26px;
+      background: var(--dock-border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      background: transparent;
+      color: var(--dock-text);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 16px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      position: relative;
+    }
+
+    .tool-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .tool-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tool-btn.danger:hover {
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--danger);
+    }
+
+    .tool-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .color-dot:hover {
+      transform: scale(1.12);
+    }
+
+    .color-dot.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+      transform: scale(1.1);
+    }
+
+    #custom-color {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .size-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+      color: var(--dock-muted);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .size-control input[type="range"] {
+      width: 68px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Panel flotante de símbolos matemáticos */
+    #math-panel {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      background: var(--dock-bg);
+      border: 1px solid var(--dock-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 10px;
+      display: none;
+      grid-template-columns: repeat(8, 36px);
+      gap: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    #math-panel.open {
+      display: grid;
+    }
+
+    .sym-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--dock-text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sym-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    /* Indicador sutil de símbolo seleccionado para colocar */
+    #status-toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: var(--dock-bg);
+      color: var(--dock-text);
+      border: 1px solid var(--dock-border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #status-toast.show {
+      opacity: 0.92;
+    }
+
+    /* Modal Guardar / Recuperar por username */
+    #save-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 8, 15, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #save-modal-backdrop.open {
+      display: flex;
+    }
+
+    #save-modal {
+      width: 100%;
+      max-width: 440px;
+      background: #141923;
+      border: 1px solid var(--dock-border);
+      border-radius: 16px;
+      padding: 18px;
+      color: var(--dock-text);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #save-modal h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      color: var(--accent);
+    }
+
+    #save-modal p.sub {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--dock-muted);
+    }
+
+    .modal-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .modal-input {
+      flex: 1;
+      background: #0b0f17;
+      border: 1px solid var(--dock-border);
+      color: var(--dock-text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .modal-input:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-btn {
+      background: var(--accent);
+      color: #0b0f17;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .modal-btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--dock-text);
+      border: 1px solid var(--dock-border);
+    }
+
+    #saved-list {
+      margin-top: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .saved-item-meta {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .saved-item-title {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saved-item-date {
+      font-size: 11px;
+      color: var(--dock-muted);
+    }
+
+    .saved-item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--dock-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--dock-text);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .mini-btn.load:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mini-btn.del:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="board"></canvas>
+
+  <div id="status-toast"></div>
+
+  <div id="save-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div id="save-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <h2 id="save-modal-title">Guardar / Recuperar Fórmulas</h2>
+        <button type="button" id="close-modal-btn" class="mini-btn" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="sub">Usa solo tu <strong>username</strong> para guardar tus fórmulas y recuperarlas cuando quieras.</p>
+      <div class="modal-row">
+        <input type="text" id="username-input" class="modal-input" placeholder="Tu username (ej. duvan)" maxlength="40" />
+        <button type="button" id="load-user-btn" class="modal-btn secondary">Buscar</button>
+      </div>
+      <div class="modal-row">
+        <input type="text" id="formula-title-input" class="modal-input" placeholder="Nombre de la fórmula (opcional)" maxlength="80" />
+        <button type="button" id="save-formula-btn" class="modal-btn">Guardar</button>
+      </div>
+      <div id="saved-list"></div>
+    </div>
+  </div>
+
+  <button id="dock-toggle-pill" title="Mostrar menú (M)">
+    ☰ Herramientas
+  </button>
+
+  <div id="math-panel" aria-label="Símbolos matemáticos"></div>
+
+  <nav id="floating-dock" aria-label="Barra de herramientas">
+    <!-- Herramientas de dibujo -->
+    <button class="tool-btn active" data-tool="pen" title="Lápiz (P)">
+      <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="highlighter" title="Resaltador (H)">
+      <svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="line" title="Línea recta / Fracción / Eje (L)">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="eraser" title="Borrador (E)">
+      <svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+    </button>
+    <button class="tool-btn" id="math-btn" title="Insertar símbolo matemático (S)">
+      <span style="font-family: serif; font-weight: 700; font-size: 18px;">∑</span>
+    </button>
+
+    <div class="divider"></div>
+
+    <!-- Colores -->
+    <button class="color-dot active" data-color="#f8fafc" style="background:#f8fafc" title="Blanco"></button>
+    <button class="color-dot" data-color="#38bdf8" style="background:#38bdf8" title="Cian"></button>
+    <button class="color-dot" data-color="#facc15" style="background:#facc15" title="Amarillo"></button>
+    <button class="color-dot" data-color="#4ade80" style="background:#4ade80" title="Verde"></button>
+    <button class="color-dot" data-color="#fb7185" style="background:#fb7185" title="Coral"></button>
+    <button class="color-dot" data-color="#1e293b" style="background:#1e293b" title="Oscuro (para papel claro)"></button>
+    <input type="color" id="custom-color" value="#38bdf8" title="Color personalizado" />
+
+    <div class="divider"></div>
+
+    <!-- Grosor -->
+    <div class="size-control" title="Grosor del trazo">
+      <span id="size-label">3px</span>
+      <input type="range" id="size-slider" min="1" max="28" value="3" />
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Fondo -->
+    <button class="tool-btn" id="bg-btn" title="Cambiar fondo (Cuadrícula / Puntos / Liso / Claro)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+    </button>
+
+    <!-- Deshacer / Rehacer -->
+    <button class="tool-btn" id="undo-btn" title="Deshacer (Ctrl+Z)">
+      <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+    </button>
+    <button class="tool-btn" id="redo-btn" title="Rehacer (Ctrl+Y)">
+      <svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+    </button>
+
+    <!-- Guardar / Recuperar por username -->
+    <button class="tool-btn" id="cloud-btn" title="Guardar o recuperar fórmulas por username">
+      <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    </button>
+
+    <!-- Exportar PNG -->
+    <button class="tool-btn" id="export-btn" title="Descargar PNG">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+
+    <!-- Limpiar -->
+    <button class="tool-btn danger" id="clear-btn" title="Limpiar pizarra">
+      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    </button>
+
+    <div class="divider"></div>
+
+    <!-- Auto-ocultar y ocultar menú -->
+    <button class="tool-btn active" id="autohide-btn" title="Auto-ocultar menú al dibujar">
+      <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button class="tool-btn" id="hide-dock-btn" title="Ocultar menú ahora (M)">
+      <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </nav>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d");
+
+    const dock = document.getElementById("floating-dock");
+    const togglePill = document.getElementById("dock-toggle-pill");
+    const mathPanel = document.getElementById("math-panel");
+    const mathBtn = document.getElementById("math-btn");
+    const toast = document.getElementById("status-toast");
+
+    const sizeSlider = document.getElementById("size-slider");
+    const sizeLabel = document.getElementById("size-label");
+    const customColor = document.getElementById("custom-color");
+    const autohideBtn = document.getElementById("autohide-btn");
+
+    // Estado de la pizarra
+    let tool = "pen"; // pen | highlighter | line | eraser | symbol
+    let color = "#f8fafc";
+    let strokeSize = 3;
+    let pendingSymbol = null;
+    let autoHideEnabled = true;
+    let dockHidden = false;
+    let hideTimer = null;
+
+    const backgrounds = [
+      { id: "dark-grid", name: "Pizarra con cuadrícula", bg: "#0f141e", grid: "rgba(255,255,255,0.06)", type: "grid" },
+      { id: "dark-dots", name: "Pizarra con puntos", bg: "#0f141e", grid: "rgba(255,255,255,0.16)", type: "dots" },
+      { id: "dark-plain", name: "Pizarra lisa oscura", bg: "#0f141e", grid: null, type: "plain" },
+      { id: "light-grid", name: "Papel cuadriculado", bg: "#f8fafc", grid: "rgba(15,23,42,0.08)", type: "grid" }
+    ];
+    let bgIndex = 0;
+
+    // Historial de trazos (vectorial para redibujo limpio al redimensionar o cambiar fondo)
+    let items = [];
+    let redoStack = [];
+    let currentItem = null;
+    let isDrawing = false;
+    let dpr = window.devicePixelRatio || 1;
+
+    const mathSymbols = [
+      "∑", "∫", "∂", "√", "π", "θ", "α", "β",
+      "λ", "Δ", "∞", "≈", "≠", "≤", "≥", "→",
+      "±", "×", "÷", "∈", "∉", "∀", "∃", "∇"
+    ];
+
+    function initMathPanel() {
+      mathSymbols.forEach(sym => {
+        const btn = document.createElement("button");
+        btn.className = "sym-btn";
+        btn.type = "button";
+        btn.textContent = sym;
+        btn.addEventListener("click", () => {
+          pendingSymbol = sym;
+          setTool("symbol");
+          mathPanel.classList.remove("open");
+          showToast(`Toca la pizarra para colocar "${sym}"`);
+        });
+        mathPanel.appendChild(btn);
+      });
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function resizeCanvas() {
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    function drawBackground(targetCtx, w, h) {
+      const b = backgrounds[bgIndex];
+      targetCtx.fillStyle = b.bg;
+      targetCtx.fillRect(0, 0, w, h);
+
+      if (!b.grid) return;
+      const step = 28;
+      if (b.type === "grid") {
+        targetCtx.strokeStyle = b.grid;
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        for (let x = 0; x <= w; x += step) {
+          targetCtx.moveTo(x, 0);
+          targetCtx.lineTo(x, h);
+        }
+        for (let y = 0; y <= h; y += step) {
+          targetCtx.moveTo(0, y);
+          targetCtx.lineTo(w, y);
+        }
+        targetCtx.stroke();
+      } else if (b.type === "dots") {
+        targetCtx.fillStyle = b.grid;
+        for (let x = step; x < w; x += step) {
+          for (let y = step; y < h; y += step) {
+            targetCtx.fillRect(x - 1, y - 1, 2, 2);
+          }
+        }
+      }
+    }
+
+    function drawStroke(targetCtx, item) {
+      if (item.type === "symbol") {
+        targetCtx.save();
+        targetCtx.fillStyle = item.color;
+        targetCtx.font = `${Math.max(24, item.size * 6)}px Georgia, "Times New Roman", serif`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillText(item.symbol, item.x, item.y);
+        targetCtx.restore();
+        return;
+      }
+
+      if (!item.points || item.points.length === 0) return;
+
+      targetCtx.save();
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+
+      if (item.type === "eraser") {
+        targetCtx.strokeStyle = backgrounds[bgIndex].bg;
+        targetCtx.lineWidth = item.size * 4;
+      } else if (item.type === "highlighter") {
+        targetCtx.strokeStyle = item.color;
+        targetCtx.globalAlpha = 0.28;
+        targetCtx.lineWidth = item.size * 4.5;
+      } else {
+        targetCtx.strokeStyle = item.color;
+        targetCtx.lineWidth = item.size;
+      }
+
+      if (item.type === "line") {
+        const p0 = item.points[0];
+        const p1 = item.points[item.points.length - 1];
+        targetCtx.beginPath();
+        targetCtx.moveTo(p0.x, p0.y);
+        targetCtx.lineTo(p1.x, p1.y);
+        targetCtx.stroke();
+        targetCtx.restore();
+        return;
+      }
+
+      const pts = item.points;
+      targetCtx.beginPath();
+      if (pts.length === 1) {
+        targetCtx.arc(pts[0].x, pts[0].y, targetCtx.lineWidth / 2, 0, Math.PI * 2);
+        targetCtx.fillStyle = targetCtx.strokeStyle;
+        targetCtx.fill();
+      } else {
+        targetCtx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const midX = (pts[i].x + pts[i + 1].x) / 2;
+          const midY = (pts[i].y + pts[i + 1].y) / 2;
+          targetCtx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        }
+        const last = pts[pts.length - 1];
+        targetCtx.lineTo(last.x, last.y);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+    }
+
+    function render() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      drawBackground(ctx, w, h);
+      for (const item of items) {
+        drawStroke(ctx, item);
+      }
+      if (currentItem) {
+        drawStroke(ctx, currentItem);
+      }
+    }
+
+    // Gestión de menú flotante (ocultar / auto-ocultar)
+    function hideDock() {
+      dockHidden = true;
+      dock.classList.add("hidden");
+      mathPanel.classList.remove("open");
+      togglePill.classList.add("visible");
+    }
+
+    function showDock() {
+      dockHidden = false;
+      dock.classList.remove("hidden");
+      togglePill.classList.remove("visible");
+      resetIdleTimer();
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(hideTimer);
+      if (autoHideEnabled && !dockHidden && !mathPanel.classList.contains("open")) {
+        hideTimer = setTimeout(() => {
+          if (!isDrawing && !dock.matches(":hover")) {
+            hideDock();
+          }
+        }, 4000);
+      }
+    }
+
+    // Eventos del puntero en la pizarra
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      mathPanel.classList.remove("open");
+
+      if (autoHideEnabled && !dockHidden) {
+        hideDock();
+      }
+
+      if (tool === "symbol" && pendingSymbol) {
+        items.push({
+          type: "symbol",
+          symbol: pendingSymbol,
+          x: e.clientX,
+          y: e.clientY,
+          color,
+          size: strokeSize
+        });
+        redoStack = [];
+        render();
+        return;
+      }
+
+      isDrawing = true;
+      canvas.setPointerCapture(e.pointerId);
+      currentItem = {
+        type: tool,
+        color,
+        size: strokeSize,
+        points: [{ x: e.clientX, y: e.clientY }]
+      };
+      render();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDrawing || !currentItem) return;
+      const pt = { x: e.clientX, y: e.clientY };
+      if (currentItem.type === "line") {
+        currentItem.points = [currentItem.points[0], pt];
+      } else {
+        currentItem.points.push(pt);
+      }
+      render();
+    });
+
+    function endStroke() {
+      if (!isDrawing || !currentItem) return;
+      isDrawing = false;
+      items.push(currentItem);
+      currentItem = null;
+      redoStack = [];
+      render();
+    }
+
+    canvas.addEventListener("pointerup", endStroke);
+    canvas.addEventListener("pointercancel", endStroke);
+
+    // Selección de herramientas
+    function setTool(newTool) {
+      tool = newTool;
+      document.querySelectorAll("[data-tool]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tool === newTool);
+      });
+      mathBtn.classList.toggle("active", newTool === "symbol");
+      canvas.style.cursor = newTool === "eraser" ? "cell" : "crosshair";
+    }
+
+    document.querySelectorAll("[data-tool]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        pendingSymbol = null;
+        setTool(btn.dataset.tool);
+        mathPanel.classList.remove("open");
+      });
+    });
+
+    mathBtn.addEventListener("click", () => {
+      mathPanel.classList.toggle("open");
+      resetIdleTimer();
+    });
+
+    // Colores
+    function setColor(newColor) {
+      color = newColor;
+      document.querySelectorAll(".color-dot").forEach(dot => {
+        dot.classList.toggle("active", dot.dataset.color.toLowerCase() === newColor.toLowerCase());
+      });
+    }
+
+    document.querySelectorAll(".color-dot").forEach(dot => {
+      dot.addEventListener("click", () => setColor(dot.dataset.color));
+    });
+
+    customColor.addEventListener("input", (e) => {
+      setColor(e.target.value);
+    });
+
+    // Grosor
+    sizeSlider.addEventListener("input", (e) => {
+      strokeSize = Number(e.target.value);
+      sizeLabel.textContent = `${strokeSize}px`;
+    });
+
+    // Cambiar fondo
+    document.getElementById("bg-btn").addEventListener("click", () => {
+      bgIndex = (bgIndex + 1) % backgrounds.length;
+      const currentBg = backgrounds[bgIndex];
+      if (currentBg.id === "light-grid" && color === "#f8fafc") {
+        setColor("#1e293b");
+      } else if (currentBg.id !== "light-grid" && color === "#1e293b") {
+        setColor("#f8fafc");
+      }
+      render();
+      showToast(currentBg.name);
+    });
+
+    // Deshacer / Rehacer / Limpiar / Exportar
+    function undo() {
+      if (items.length === 0) return;
+      redoStack.push(items.pop());
+      render();
+    }
+
+    function redo() {
+      if (redoStack.length === 0) return;
+      items.push(redoStack.pop());
+      render();
+    }
+
+    document.getElementById("undo-btn").addEventListener("click", undo);
+    document.getElementById("redo-btn").addEventListener("click", redo);
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      if (items.length === 0) return;
+      items = [];
+      redoStack = [];
+      render();
+      showToast("Pizarra limpia");
+    });
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = `pizarra-matematica-${Date.now()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("Imagen descargada");
+    });
+
+    // Controles de visibilidad del dock
+    autohideBtn.addEventListener("click", () => {
+      autoHideEnabled = !autoHideEnabled;
+      autohideBtn.classList.toggle("active", autoHideEnabled);
+      showToast(autoHideEnabled ? "Auto-ocultar activado" : "Auto-ocultar desactivado");
+      resetIdleTimer();
+    });
+
+    document.getElementById("hide-dock-btn").addEventListener("click", hideDock);
+    togglePill.addEventListener("click", showDock);
+    dock.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+    dock.addEventListener("mouseleave", resetIdleTimer);
+
+    // Atajos de teclado
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (key === "m") {
+        dockHidden ? showDock() : hideDock();
+      } else if (key === "p") {
+        setTool("pen");
+      } else if (key === "h") {
+        setTool("highlighter");
+      } else if (key === "l") {
+        setTool("line");
+      } else if (key === "e") {
+        setTool("eraser");
+      } else if (key === "s") {
+        mathPanel.classList.toggle("open");
+        if (dockHidden) showDock();
+      }
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // Guardar / Recuperar fórmulas por username
+    const saveModalBackdrop = document.getElementById("save-modal-backdrop");
+    const cloudBtn = document.getElementById("cloud-btn");
+    const closeModalBtn = document.getElementById("close-modal-btn");
+    const usernameInput = document.getElementById("username-input");
+    const formulaTitleInput = document.getElementById("formula-title-input");
+    const loadUserBtn = document.getElementById("load-user-btn");
+    const saveFormulaBtn = document.getElementById("save-formula-btn");
+    const savedList = document.getElementById("saved-list");
+
+    const savedUsername = localStorage.getItem("pizarra_username") || "";
+    if (savedUsername) usernameInput.value = savedUsername;
+
+    function sanitizeUser(u) {
+      return (u || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
+    }
+
+    async function fetchFormulas(username) {
+      try {
+        const res = await fetch(`api.php?action=list&username=${encodeURIComponent(username)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Error al consultar");
+        return data.formulas || [];
+      } catch {
+        const local = JSON.parse(localStorage.getItem(`pizarra_data_${username}`) || "[]");
+        return local;
+      }
+    }
+
+    async function saveFormulaToServer(username, title) {
+      const payload = { username, title, bgIndex, items };
+      try {
+        const res = await fetch("api.php?action=save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Error al guardar");
+        return data.entry;
+      } catch (err) {
+        if (location.protocol === "file:") {
+          const entry = {
+            id: Math.random().toString(36).slice(2, 10),
+            title: title || `Fórmula ${new Date().toLocaleTimeString()}`,
+            bgIndex,
+            items,
+            savedAt: new Date().toISOString()
+          };
+          const local = JSON.parse(localStorage.getItem(`pizarra_data_${username}`) || "[]");
+          local.unshift(entry);
+          localStorage.setItem(`pizarra_data_${username}`, JSON.stringify(local.slice(0, 50)));
+          return entry;
+        }
+        throw err;
+      }
+    }
+
+    async function deleteFormulaFromServer(username, id) {
+      try {
+        await fetch("api.php?action=delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, id })
+        });
+      } catch {
+        const local = JSON.parse(localStorage.getItem(`pizarra_data_${username}`) || "[]");
+        localStorage.setItem(`pizarra_data_${username}`, JSON.stringify(local.filter(f => f.id !== id)));
+      }
+    }
+
+    function renderSavedList(username, formulas) {
+      savedList.innerHTML = "";
+      if (!formulas.length) {
+        savedList.innerHTML = `<div style="color:var(--dock-muted);font-size:12.5px;text-align:center;padding:10px;">No hay fórmulas guardadas para <strong>${username}</strong>.</div>`;
+        return;
+      }
+      formulas.forEach(f => {
+        const row = document.createElement("div");
+        row.className = "saved-item";
+        const dateStr = f.savedAt ? new Date(f.savedAt).toLocaleString() : "";
+        row.innerHTML = `
+          <div class="saved-item-meta">
+            <span class="saved-item-title"></span>
+            <span class="saved-item-date">${dateStr}</span>
+          </div>
+          <div class="saved-item-actions">
+            <button type="button" class="mini-btn load">Cargar</button>
+            <button type="button" class="mini-btn del">Borrar</button>
+          </div>
+        `;
+        row.querySelector(".saved-item-title").textContent = f.title || "Sin título";
+        row.querySelector(".load").addEventListener("click", () => {
+          items = Array.isArray(f.items) ? f.items : [];
+          redoStack = [];
+          if (typeof f.bgIndex === "number" && backgrounds[f.bgIndex]) {
+            bgIndex = f.bgIndex;
+          }
+          render();
+          saveModalBackdrop.classList.remove("open");
+          showToast(`Cargada: ${f.title}`);
+        });
+        row.querySelector(".del").addEventListener("click", async () => {
+          await deleteFormulaFromServer(username, f.id);
+          const updated = await fetchFormulas(username);
+          renderSavedList(username, updated);
+          showToast("Fórmula eliminada");
+        });
+        savedList.appendChild(row);
+      });
+    }
+
+    async function loadCurrentUsernameList() {
+      const username = sanitizeUser(usernameInput.value);
+      if (!username) {
+        showToast("Escribe un username válido (letras, números, - o _)");
+        return;
+      }
+      usernameInput.value = username;
+      localStorage.setItem("pizarra_username", username);
+      const formulas = await fetchFormulas(username);
+      renderSavedList(username, formulas);
+    }
+
+    cloudBtn.addEventListener("click", () => {
+      clearTimeout(hideTimer);
+      saveModalBackdrop.classList.add("open");
+      if (sanitizeUser(usernameInput.value)) {
+        loadCurrentUsernameList();
+      } else {
+        savedList.innerHTML = "";
+        usernameInput.focus();
+      }
+    });
+
+    closeModalBtn.addEventListener("click", () => {
+      saveModalBackdrop.classList.remove("open");
+      resetIdleTimer();
+    });
+
+    saveModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === saveModalBackdrop) {
+        saveModalBackdrop.classList.remove("open");
+        resetIdleTimer();
+      }
+    });
+
+    loadUserBtn.addEventListener("click", loadCurrentUsernameList);
+
+    saveFormulaBtn.addEventListener("click", async () => {
+      const username = sanitizeUser(usernameInput.value);
+      if (!username) {
+        showToast("Ingresa un username válido");
+        return;
+      }
+      if (items.length === 0) {
+        showToast("Escribe algo en la pizarra antes de guardar");
+        return;
+      }
+      usernameInput.value = username;
+      localStorage.setItem("pizarra_username", username);
+      try {
+        await saveFormulaToServer(username, formulaTitleInput.value.trim());
+        formulaTitleInput.value = "";
+        const formulas = await fetchFormulas(username);
+        renderSavedList(username, formulas);
+        showToast(`Guardado para ${username}`);
+      } catch (err) {
+        showToast(err.message || "No se pudo guardar");
+      }
+    });
+
+    initMathPanel();
+    resizeCanvas();
+    resetIdleTimer();
+    showToast("Pulsa M para ocultar/mostrar el menú");
+  </script>
+</body>
+</html>

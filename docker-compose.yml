@@ -1,0 +1,13 @@
+services:
+  pizarra-matematica:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    volumes:
+      - pizarra_data:/var/www/html/data
+    expose:
+      - "80"
+
+volumes:
+  pizarra_data:

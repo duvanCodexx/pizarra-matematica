@@ -1,6 +1,6 @@
-# Pizarra Matemática Interactiva
+# KalkuBoard — Pizarra Matemática Interactiva
 
-Pizarra web a pantalla completa (`100vw × 100vh`) para escribir fórmulas matemáticas a mano alzada, con menú flotante auto-ocultable, símbolos matemáticos y guardado/recuperación de fórmulas por `username`.
+Pizarra web a pantalla completa (`100vw × 100vh`) para escribir fórmulas matemáticas a mano alzada, con menú flotante auto-ocultable, zoom táctil con dos dedos, símbolos matemáticos y guardado/recuperación de fórmulas por `username`.
 
 ## Características
 - **Lienzo 100% pantalla completa** con soporte para mouse, stylus y touch.

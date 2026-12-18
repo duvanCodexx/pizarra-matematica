@@ -3,19 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pizarra Matemática Interactiva — Escribe y Guarda Fórmulas a Mano</title>
-  <meta name="description" content="Pizarra digital a pantalla completa para escribir fórmulas matemáticas a mano alzada, insertar símbolos matemáticos y guardar tus apuntes usando solo tu username." />
-  <meta name="keywords" content="pizarra matemática, escribir fórmulas a mano, pizarra online, apuntes matemáticos, canvas matemáticas, símbolos matemáticos" />
-  <meta name="author" content="Pizarra Matemática" />
-  <meta name="robots" content="index, follow" />
-  <meta property="og:title" content="Pizarra Matemática Interactiva" />
-  <meta property="og:description" content="Escribe fórmulas matemáticas a mano en pantalla completa con menú flotante auto-ocultable y guardado por username." />
+  <title>KalkuBoard — Pizarra Matemática a Mano Alzada y Guardado de Fórmulas</title>
+  <meta name="description" content="KalkuBoard es una pizarra matemática digital a pantalla completa (100%) para escribir fórmulas a mano alzada, hacer zoom táctil, usar símbolos matemáticos y guardar tus apuntes solo con tu username." />
+  <meta name="keywords" content="KalkuBoard, pizarra matemática, escribir fórmulas a mano, pizarra online gratis, apuntes matemáticos, pizarra digital zoom táctil, guardar fórmulas" />
+  <meta name="author" content="KalkuBoard (duvanCodexx)" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0f141e" />
+  <meta property="og:site_name" content="KalkuBoard" />
+  <meta property="og:title" content="KalkuBoard — Pizarra Matemática a Mano Alzada" />
+  <meta property="og:description" content="Escribe fórmulas matemáticas a mano en pantalla completa, haz zoom con dos dedos y guarda tus apuntes con un simple username." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_ES" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Pizarra Matemática Interactiva" />
-  <meta name="twitter:description" content="Pizarra digital 100% pantalla completa para fórmulas matemáticas a mano y guardado por username." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="KalkuBoard — Pizarra Matemática a Mano Alzada" />
+  <meta name="twitter:description" content="Pizarra digital 100% pantalla completa para fórmulas matemáticas a mano, zoom táctil y guardado por username." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f141e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%2338bdf8' font-family='serif' font-size='38' font-weight='bold'%3E%E2%88%91%3C/text%3E%3C/svg%3E" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "KalkuBoard",
+    "alternateName": "Pizarra Matemática KalkuBoard",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "es",
+    "description": "Pizarra matemática interactiva a pantalla completa para escribir fórmulas a mano alzada, hacer zoom con dos dedos y guardar apuntes por username.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <style>
     :root {
       --dock-bg: rgba(20, 24, 33, 0.88);
@@ -430,9 +449,47 @@
       border-color: var(--danger);
       color: var(--danger);
     }
+
+    /* Texto semántico accesible para SEO sin afectar la pizarra 100% */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .zoom-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--dock-text);
+      padding: 0 8px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--dock-border);
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-badge:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
   </style>
 </head>
 <body>
+  <header class="sr-only">
+    <h1>KalkuBoard: Pizarra Matemática Digital a Pantalla Completa</h1>
+    <p>Escribe fórmulas matemáticas a mano alzada con lápiz, resaltador, líneas rectas y símbolos matemáticos. Usa dos dedos para hacer zoom in, zoom out y mover el lienzo, y guarda tus fórmulas usando solo tu username.</p>
+  </header>
   <canvas id="board"></canvas>
 
   <div id="status-toast"></div>
@@ -501,6 +558,9 @@
 
     <div class="divider"></div>
 
+    <!-- Zoom reset -->
+    <button type="button" class="zoom-badge" id="zoom-reset-btn" title="Restablecer zoom al 100%">100%</button>
+
     <!-- Fondo -->
     <button class="tool-btn" id="bg-btn" title="Cambiar fondo (Cuadrícula / Puntos / Liso / Claro)">
       <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
@@ -559,6 +619,7 @@
     const autohideBtn = document.getElementById("autohide-btn");
     const fullscreenBtn = document.getElementById("fullscreen-btn");
     const fullscreenIcon = document.getElementById("fullscreen-icon");
+    const zoomResetBtn = document.getElementById("zoom-reset-btn");
 
     // Estado de la pizarra
     let tool = "pen"; // pen | highlighter | line | eraser | symbol
@@ -568,6 +629,19 @@
     let autoHideEnabled = true;
     let dockHidden = false;
     let hideTimer = null;
+
+    // Estado de cámara (Zoom y Paneo)
+    let viewX = 0;
+    let viewY = 0;
+    let viewScale = 1;
+    const MIN_SCALE = 0.35;
+    const MAX_SCALE = 5;
+
+    // Seguimiento multi-touch para evitar rayar al hacer pinch-to-zoom
+    const activePointers = new Map();
+    let isPinching = false;
+    let lastPinchDist = 0;
+    let lastPinchMid = { x: 0, y: 0 };
 
     const backgrounds = [
       { id: "dark-grid", name: "Pizarra con cuadrícula", bg: "#0f141e", grid: "rgba(255,255,255,0.06)", type: "grid" },
@@ -623,30 +697,46 @@
       render();
     }
 
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - viewX) / viewScale,
+        y: (sy - viewY) / viewScale
+      };
+    }
+
+    function updateZoomLabel() {
+      zoomResetBtn.textContent = `${Math.round(viewScale * 100)}%`;
+    }
+
     function drawBackground(targetCtx, w, h) {
       const b = backgrounds[bgIndex];
       targetCtx.fillStyle = b.bg;
       targetCtx.fillRect(0, 0, w, h);
 
       if (!b.grid) return;
-      const step = 28;
+      const step = 28 * viewScale;
+      if (step < 8) return; // Evitar saturar si hay mucho zoom out
+
+      const offsetX = ((viewX % step) + step) % step;
+      const offsetY = ((viewY % step) + step) % step;
+
       if (b.type === "grid") {
         targetCtx.strokeStyle = b.grid;
         targetCtx.lineWidth = 1;
         targetCtx.beginPath();
-        for (let x = 0; x <= w; x += step) {
+        for (let x = offsetX; x <= w; x += step) {
           targetCtx.moveTo(x, 0);
           targetCtx.lineTo(x, h);
         }
-        for (let y = 0; y <= h; y += step) {
+        for (let y = offsetY; y <= h; y += step) {
           targetCtx.moveTo(0, y);
           targetCtx.lineTo(w, y);
         }
         targetCtx.stroke();
       } else if (b.type === "dots") {
         targetCtx.fillStyle = b.grid;
-        for (let x = step; x < w; x += step) {
-          for (let y = step; y < h; y += step) {
+        for (let x = offsetX; x < w; x += step) {
+          for (let y = offsetY; y < h; y += step) {
             targetCtx.fillRect(x - 1, y - 1, 2, 2);
           }
         }
@@ -718,12 +808,16 @@
       const w = window.innerWidth;
       const h = window.innerHeight;
       drawBackground(ctx, w, h);
+      ctx.save();
+      ctx.translate(viewX, viewY);
+      ctx.scale(viewScale, viewScale);
       for (const item of items) {
         drawStroke(ctx, item);
       }
       if (currentItem) {
         drawStroke(ctx, currentItem);
       }
+      ctx.restore();
     }
 
     // Gestión de menú flotante (ocultar / auto-ocultar)
@@ -752,21 +846,52 @@
       }
     }
 
-    // Eventos del puntero en la pizarra
+    function getTwoPointersMetrics() {
+      const pts = Array.from(activePointers.values());
+      const dx = pts[1].x - pts[0].x;
+      const dy = pts[1].y - pts[0].y;
+      return {
+        dist: Math.hypot(dx, dy),
+        mid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
+      };
+    }
+
+    // Eventos del puntero en la pizarra (1 dedo dibuja, 2 dedos hacen zoom + paneo sin rayar)
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
       mathPanel.classList.remove("open");
+
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+
+      if (activePointers.size >= 2) {
+        // Cancelar cualquier trazo accidental iniciado con el primer dedo
+        isDrawing = false;
+        currentItem = null;
+        isPinching = true;
+        if (activePointers.size === 2) {
+          const { dist, mid } = getTwoPointersMetrics();
+          lastPinchDist = dist;
+          lastPinchMid = mid;
+        }
+        render();
+        return;
+      }
+
+      if (isPinching) return;
 
       if (autoHideEnabled && !dockHidden) {
         hideDock();
       }
 
+      const worldPt = screenToWorld(e.clientX, e.clientY);
+
       if (tool === "symbol" && pendingSymbol) {
         items.push({
           type: "symbol",
           symbol: pendingSymbol,
-          x: e.clientX,
-          y: e.clientY,
+          x: worldPt.x,
+          y: worldPt.y,
           color,
           size: strokeSize
         });
@@ -776,28 +901,62 @@
       }
 
       isDrawing = true;
-      canvas.setPointerCapture(e.pointerId);
       currentItem = {
         type: tool,
         color,
         size: strokeSize,
-        points: [{ x: e.clientX, y: e.clientY }]
+        points: [worldPt]
       };
       render();
     });
 
     canvas.addEventListener("pointermove", (e) => {
-      if (!isDrawing || !currentItem) return;
-      const pt = { x: e.clientX, y: e.clientY };
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (isPinching && activePointers.size >= 2) {
+        const { dist, mid } = getTwoPointersMetrics();
+        if (lastPinchDist > 0) {
+          const factor = dist / lastPinchDist;
+          const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, viewScale * factor));
+          const scaleRatio = nextScale / viewScale;
+
+          // Zoom centrado en el punto medio de los dos dedos + paneo
+          viewX = mid.x - (mid.x - viewX) * scaleRatio + (mid.x - lastPinchMid.x);
+          viewY = mid.y - (mid.y - viewY) * scaleRatio + (mid.y - lastPinchMid.y);
+          viewScale = nextScale;
+          updateZoomLabel();
+        }
+        lastPinchDist = dist;
+        lastPinchMid = mid;
+        render();
+        return;
+      }
+
+      if (!isDrawing || !currentItem || isPinching) return;
+      const worldPt = screenToWorld(e.clientX, e.clientY);
       if (currentItem.type === "line") {
-        currentItem.points = [currentItem.points[0], pt];
+        currentItem.points = [currentItem.points[0], worldPt];
       } else {
-        currentItem.points.push(pt);
+        currentItem.points.push(worldPt);
       }
       render();
     });
 
-    function endStroke() {
+    function endStroke(e) {
+      if (e && activePointers.has(e.pointerId)) {
+        activePointers.delete(e.pointerId);
+      }
+
+      if (isPinching) {
+        if (activePointers.size === 0) {
+          isPinching = false;
+          lastPinchDist = 0;
+        }
+        return;
+      }
+
       if (!isDrawing || !currentItem) return;
       isDrawing = false;
       items.push(currentItem);
@@ -808,6 +967,28 @@
 
     canvas.addEventListener("pointerup", endStroke);
     canvas.addEventListener("pointercancel", endStroke);
+
+    // Zoom con rueda del mouse en PC
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, viewScale * factor));
+      const scaleRatio = nextScale / viewScale;
+      viewX = e.clientX - (e.clientX - viewX) * scaleRatio;
+      viewY = e.clientY - (e.clientY - viewY) * scaleRatio;
+      viewScale = nextScale;
+      updateZoomLabel();
+      render();
+    }, { passive: false });
+
+    zoomResetBtn.addEventListener("click", () => {
+      viewX = 0;
+      viewY = 0;
+      viewScale = 1;
+      updateZoomLabel();
+      render();
+      showToast("Zoom restablecido al 100%");
+    });
 
     // Selección de herramientas
     function setTool(newTool) {
